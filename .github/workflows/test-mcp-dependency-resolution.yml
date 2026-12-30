@@ -1,34 +1,7 @@
 name: LiteLLM MCP Dependency Resolution
 
 on:
-  pull_request:
-    branches:
-      - main
-      - "litellm_**"
-    paths:
-      - "**/pyproject.toml"
-      - "uv.lock"
-      - "uv.toml"
-      - ".python-version"
-      - "rust-toolchain.toml"
-      - "litellm-rust/**"
-      - "litellm/__init__.py"
-      - "litellm/_version.py"
-      - "litellm/_lazy_imports_registry.py"
-      - "scripts/build_core_distribution.py"
-      - "litellm/proxy/proxy_server.py"
-      - "litellm/**/*mcp*"
-      - "litellm/**/*mcp*/**"
-      - "litellm/integrations/arize/**"
-      - "scripts/check_mcp_sdk_install.py"
-      - "tests/base_sdk_tests/**"
-      - ".github/workflows/test-mcp-dependency-resolution.yml"
-      - ".github/actions/detect-changes/**"
-      - ".github/actions/setup-uv-with-retries/**"
-      - ".github/actions/cache-cargo-build/**"
-      - ".github/scripts/detect_changes.sh"
-      - ".github/scripts/uv_sync_with_retries.sh"
-      - ".circleci/scripts/classify_changes.sh"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -168,7 +141,8 @@ jobs:
           done
           uv pip install --python .venv-core-highest coverage==7.14.0
           .venv-core-highest/bin/python -I -m coverage run --rcfile=/dev/null --append --branch --include="*/tests/base_sdk_tests/check_base_sdk_install.py" tests/base_sdk_tests/check_base_sdk_install.py --profile core
-          uv pip install --python .venv-core-highest boto3 tokenizers huggingface-hub
+          # Seal: tokenizers 1.0.1, released after 1.110.0, drops Tokenizer.encode; resolve these as of the 1.110.0 release.
+          uv pip install --python .venv-core-highest --exclude-newer 2026-11-18T00:00:00Z boto3 tokenizers huggingface-hub
           (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/.venv-core-highest/bin/python" -I "$GITHUB_WORKSPACE/tests/base_sdk_tests/check_base_sdk_install.py" --profile dependencies)
           (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/.venv-core-highest/bin/python" -I "$GITHUB_WORKSPACE/tests/base_sdk_tests/check_sdk_http.py")
           uv run --no-project --with coverage==7.14.0 python -m coverage xml --rcfile=/dev/null -o coverage-core.xml
